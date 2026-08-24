@@ -1034,7 +1034,33 @@ function scaleAmount(str, mult) {
   return `${(parseFloat(m[1]) * mult).toFixed(parseFloat(m[1]) < 10 ? 1 : 0)}${m[2]||"g"}`;
 }
 
+
+function demoAIResponse(prompt) {
+  const nutrient = {
+    protein:{amount:"24%",minimum:"18%",unit:"%",meets:true}, fat:{amount:"12%",minimum:"5.5%",unit:"%",meets:true},
+    calcium:{amount:"1.25g",minimum:"1.0g",unit:"g",meets:true}, phosphorus:{amount:"1.0g",minimum:"0.8g",unit:"g",meets:true},
+    omega3:{amount:"0.35g",minimum:"0.2g",unit:"g",meets:true}, zinc:{amount:"18mg",minimum:"15mg",unit:"mg",meets:true},
+    copper:{amount:"2.1mg",minimum:"1.5mg",unit:"mg",meets:true}, iron:{amount:"9mg",minimum:"7.5mg",unit:"mg",meets:true},
+    iodine:{amount:"0.28mg",minimum:"0.22mg",unit:"mg",meets:true}, vitaminA:{amount:"1500 IU",minimum:"1250 IU",unit:"IU",meets:true},
+    vitaminD:{amount:"150 IU",minimum:"125 IU",maximum:"750 IU",unit:"IU",meets:true}, vitaminE:{amount:"14 IU",minimum:"12.5 IU",unit:"IU",meets:true}
+  };
+  if (prompt.includes('Suggest 3 nutritionally appropriate substitutes')) return JSON.stringify({originalIngredient:"Chicken breast",substitutes:[
+    {name:"Lean ground turkey",amount:"185g",matchScore:"Excellent",reason:"Similar lean protein profile.",notes:"Cook plainly before seasoning human portions.",maintainsBalance:true,recalculatedNutrients:nutrient},
+    {name:"Lean beef",amount:"170g",matchScore:"Good",reason:"High-quality protein with more iron.",notes:"Drain excess fat.",maintainsBalance:true,recalculatedNutrients:nutrient},
+    {name:"White fish",amount:"200g",matchScore:"Good",reason:"Lean, digestible protein option.",notes:"Use boneless fish only.",maintainsBalance:true,recalculatedNutrients:nutrient}
+  ]});
+  if (prompt.includes('7-day PawChef meal plan')) return JSON.stringify({summary:"Two efficient cook sessions cover the week while reusing core groceries.",estimatedWeeklyCost:58.40,cookSessions:[
+    {day:"Sunday",dogMeal:"Turkey & Sweet Potato Bowl",humanMeal:"Turkey Harvest Bowls",dogDaysProduced:4,sharedIngredients:["turkey","sweet potato","carrots"],buy:["ground turkey","sweet potatoes","carrots","spinach"],timeline:"Prep together, separate the dog's portion before human seasoning."},
+    {day:"Thursday",dogMeal:"Beef & Brown Rice Bowl",humanMeal:"Beef Veggie Rice Bowls",dogDaysProduced:3,sharedIngredients:["beef","brown rice","green beans"],buy:["lean beef","brown rice","green beans"],timeline:"Cook shared bases first; season only the human portion after separation."}
+  ],consolidatedShopping:[{item:"Lean ground turkey",amount:"3 lb",estimatedCost:14},{item:"Sweet potatoes",amount:"4 lb",estimatedCost:6},{item:"Lean beef",amount:"2 lb",estimatedCost:13},{item:"Brown rice",amount:"2 lb",estimatedCost:4},{item:"Vegetables",amount:"assorted",estimatedCost:12}],pantryUsed:["olive oil"],safetyNotes:["Keep onion and garlic out of all dog portions.","Cool dog food before refrigerating."]});
+  if (prompt.includes('Find grocery stores and ingredient sourcing')) return JSON.stringify({zipCode:"DEMO",nearbyStores:[{name:"Neighborhood Grocery",type:"Grocery",distance:"~2 miles",whyGood:"Good selection of lean proteins and produce."},{name:"Local Butcher",type:"Butcher",distance:"~4 miles",whyGood:"Can prepare lean, unseasoned cuts."}],ingredientSourcing:[{ingredient:"Lean turkey",bestAt:"Neighborhood Grocery",tip:"Choose unseasoned 90–93% lean turkey.",alternatives:"Lean chicken or beef"}],shoppingTips:["Buy family packs when batch cooking.","Avoid pre-seasoned meats for dog portions."],onlineOptions:[]});
+  if (prompt.includes('homemade') && prompt.includes('dog treat recipe')) return JSON.stringify({treatName:"Peanut Butter Pumpkin Bites",tagline:"Simple training treats for demo testing",type:"Training Bites",treatSize:"small",quantity:24,kcalPerTreat:18,prepTime:"10 min",cookTime:"18 min",shelfLife:"5 days refrigerated",difficulty:"Easy",ingredients:[{name:"Pumpkin puree",amount:"1/2 cup",purpose:"Moisture and fiber"},{name:"Dog-safe peanut butter",amount:"2 tbsp",purpose:"Flavor"},{name:"Oat flour",amount:"1 cup",purpose:"Structure"},{name:"Egg",amount:"1",purpose:"Binder"}],steps:["Heat oven to 350°F.","Mix ingredients into a soft dough.","Form small bites on a lined tray.","Bake about 18 minutes and cool completely."],storageInstructions:"Refrigerate in a sealed container up to 5 days.",servingSuggestion:"Use sparingly and count toward daily treat calories.",trainingTip:"Break into smaller pieces for frequent rewards.",safetyNotes:["Use peanut butter with no xylitol/birch sugar.","Treats should remain a small part of daily calories."],variations:["Replace pumpkin with mashed sweet potato."]});
+  if (prompt.includes('cooked IN PARALLEL') || prompt.includes('recipe for') && prompt.includes('people using some of these ingredients')) return JSON.stringify({dishName:"Shared-Prep Turkey Harvest Bowls",cuisine:"Demo",description:"A family dinner built from the same safe base ingredients as the dog meal.",servings:2,prepTime:"12 min",cookTime:"25 min",totalParallelTime:"35 min",difficulty:"Easy",sharedIngredients:["turkey","sweet potato","carrots","spinach"],timeSaved:"About 20 minutes versus separate prep",ingredients:[{name:"Ground turkey",amount:"12 oz",note:"Reserve dog portion before seasoning",tag:"DOG + HUMAN"},{name:"Sweet potato",amount:"2 cups",note:"Cook plain first",tag:"DOG + HUMAN"},{name:"Garlic and seasoning",amount:"to taste",note:"Human portion only",tag:"HUMAN ONLY"}],steps:[{step:1,title:"Prep shared ingredients",instruction:"Chop the vegetables and portion the turkey.",tag:"DOG + HUMAN"},{step:2,title:"Cook the plain base",instruction:"Cook turkey and vegetables without onion, garlic, salt or sauces.",tag:"DOG + HUMAN"},{step:3,title:"Separate dog portion",instruction:"Move the measured dog portion to a clean bowl before any human seasoning.",tag:"DOG ONLY"},{step:4,title:"Finish dinner",instruction:"Season the human portion and finish to taste.",tag:"HUMAN ONLY"}],plating:"Serve human bowls warm.",winepairing:"Optional light red or sparkling water.",chefTip:"Do the safety split before opening seasonings.",parallelCookingTip:"Use separate utensils after the dog portion is removed.",dogServings:1,humanServings:2,batchDays:1,nutrition:{calories:"~480 kcal",protein:"~34g",carbs:"~42g",fat:"~18g"}});
+  return JSON.stringify({recipeName:"Turkey & Sweet Potato Complete Bowl",tagline:"A demo recipe for testing PawChef's full workflow",type:"cooked",dailyCalories:720,dailyPortionGrams:610,dailyPortionOz:21.5,mealsPerDay:2,portionPerMeal:"305g",lifeStage:"adult",ingredients:[{name:"Lean ground turkey",amount:"190g",purpose:"Primary protein",estimatedCost:1.65},{name:"Sweet potato",amount:"150g",purpose:"Energy and fiber",estimatedCost:.55},{name:"Brown rice",amount:"120g",purpose:"Digestible carbohydrate",estimatedCost:.35},{name:"Carrots",amount:"65g",purpose:"Fiber and carotenoids",estimatedCost:.25},{name:"Spinach",amount:"35g",purpose:"Micronutrients",estimatedCost:.30},{name:"Demo canine vitamin/mineral premix",amount:"as directed",purpose:"Demo nutrient balancing",estimatedCost:.45}],supplement:"Demo only: use a veterinarian-approved canine vitamin/mineral premix in a real formulation.",supplementBrand:{name:"Demo Supplement",product:"Canine Complete Premix",whyRecommended:"Placeholder used to exercise the interface.",whereToBuy:"Demo mode — not a purchase recommendation"},steps:["Cook turkey thoroughly without seasoning.","Cook rice and sweet potato until tender.","Steam carrots and spinach lightly.","Combine measured ingredients and cool.","Add any veterinarian-approved supplement only as directed after cooling."],storageInstructions:"Demo: refrigerate portions in sealed containers and follow veterinarian/food-safety guidance.",feedingTips:"Demo data only — not for feeding. Use this screen to test the PawChef workflow.",aafcoNutrients:nutrient,warnings:["DEMO MODE: This recipe and nutrient panel are sample data for app testing only. Do not feed this recipe to a dog."]});
+}
+
 async function callClaude(apiKey, prompt, system, maxTokens=4000, useWebSearch=false) {
+  if (apiKey === "PAWCHEF_DEMO") { await new Promise(r=>setTimeout(r,450)); return demoAIResponse(prompt); }
   const body = { model:"claude-sonnet-4-6", max_tokens:maxTokens, system, messages:[{role:"user",content:prompt}] };
   if (useWebSearch) body.tools = [{type:"web_search_20250305",name:"web_search"}];
   const res = await fetch("https://api.anthropic.com/v1/messages", {
@@ -1071,7 +1097,7 @@ function ConfirmModal({title, message, onConfirm, onCancel}) {
 // ══════════════════════════════════════════════
 function App() {
   const [tab, setTab] = useState("generate");
-  const [apiKey, setApiKey] = useState(() => localStorage.getItem("pawchef_apikey") || "");
+  const [apiKey, setApiKey] = useState(() => localStorage.getItem("pawchef_apikey") || "PAWCHEF_DEMO");
   const [apiKeyInput, setApiKeyInput] = useState("");
   const [appData, setAppData] = useState(() => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}"); } catch { return {}; } });
   const [toast, setToast] = useState(null);
@@ -1094,7 +1120,7 @@ function App() {
   return (
     <div className="app-shell">
       <div className="tab-content">
-        {!apiKey && (
+        {apiKey !== "PAWCHEF_DEMO" && !apiKey && (
           <div style={{padding:"16px"}}>
             <div className="api-banner">
               <h3>🔑 Enter Your Anthropic API Key</h3>
@@ -1109,6 +1135,7 @@ function App() {
             </p>
           </div>
         )}
+        {apiKey === "PAWCHEF_DEMO" && <div style={{padding:"10px 16px 0"}}><div className="disclaimer"><span>🧪</span><div className="disclaimer-text"><strong>Demo Mode</strong> — sample AI responses are built in. No API key or charges. Demo recipes are for testing only and must not be fed to a dog.</div></div></div>}
         {tab==="generate" && <GenerateTab apiKey={apiKey} dogs={dogs} savedRecipes={savedRecipes} saveData={saveData} appData={appData} showToast={showToast} />}
         {tab==="dogs" && <DogsTab dogs={dogs} appData={appData} saveData={saveData} showToast={showToast} setTab={setTab} />}
         {tab==="saved" && <SavedTab savedRecipes={savedRecipes} appData={appData} saveData={saveData} showToast={showToast} />}
@@ -1461,7 +1488,7 @@ JSON only: {"originalIngredient":"${ing.name}","substitutes":[{"name":"...","amo
         <button className="generate-btn" onClick={generate} disabled={!form.weight||loading||!apiKey}>
           {loading?"Formulating…":`▶ Generate ${form.recipeType==="raw"?"Raw":"Cooked"} Recipe`}
         </button>
-        {!apiKey&&<p className="hint-text">⚠ Add your API key at the top to generate recipes.</p>}
+        {!apiKey&&<p className="hint-text">⚠ AI connection required to generate recipes.</p>}
         {!form.weight&&<p className="hint-text">Enter your dog's weight above to generate a recipe.</p>}
       </div>
 
