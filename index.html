@@ -24,6 +24,7 @@
   <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
   <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
 
   <style>
     *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -864,6 +865,37 @@
     .confirm-btns { display: flex; gap: 10px; }
     .confirm-btns .btn { flex: 1; padding: 13px; }
 
+    /* ── ACCOUNT / AUTH ── */
+    .auth-page { min-height: 100%; overflow-y: auto; padding: calc(var(--safe-top) + 28px) 18px calc(var(--safe-bottom) + 28px); background: linear-gradient(160deg,#effbf4 0%,var(--bg) 48%,#fff7ed 100%); }
+    .auth-wrap { width: 100%; max-width: 440px; margin: 0 auto; }
+    .auth-brand { text-align: center; margin-bottom: 22px; }
+    .auth-logo { font-size: 54px; line-height: 1; margin-bottom: 8px; }
+    .auth-brand h1 { font-family:'Fraunces',serif; font-size:34px; color:var(--green-dark); }
+    .auth-brand p { color:var(--text-muted); font-size:14px; font-weight:700; margin-top:5px; }
+    .auth-card { background:var(--surface); border:1.5px solid var(--border); border-radius:22px; padding:24px; box-shadow:var(--shadow-md); }
+    .auth-card h2 { font-size:22px; font-weight:900; margin-bottom:5px; }
+    .auth-card .auth-lead { color:var(--text-muted); font-size:13px; line-height:1.55; margin-bottom:18px; font-weight:600; }
+    .auth-tabs { display:flex; gap:6px; background:var(--green-light); padding:5px; border-radius:12px; margin-bottom:18px; }
+    .auth-tabs button { flex:1; border:0; border-radius:9px; padding:10px; background:transparent; color:var(--green-dark); font-family:inherit; font-weight:900; cursor:pointer; }
+    .auth-tabs button.active { background:white; box-shadow:var(--shadow-sm); }
+    .auth-field { margin-bottom:13px; }
+    .auth-field label { display:block; font-size:12px; font-weight:900; color:var(--text-muted); margin-bottom:6px; }
+    .auth-field input { width:100%; padding:13px 14px; border:1.5px solid var(--border2); border-radius:11px; font:600 15px 'Nunito',sans-serif; color:var(--text); background:white; }
+    .auth-field input:focus { outline:2px solid var(--green-dim); border-color:var(--green); }
+    .auth-message { border-radius:10px; padding:11px 12px; margin:12px 0; font-size:13px; line-height:1.45; font-weight:700; }
+    .auth-message.error { background:var(--red-light); color:var(--red); }
+    .auth-message.success { background:var(--green-light); color:var(--green-dark); }
+    .auth-link { display:block; width:100%; border:0; background:transparent; color:var(--green-dark); font:800 13px 'Nunito',sans-serif; padding:12px 4px 2px; cursor:pointer; }
+    .auth-footnote { text-align:center; color:var(--text-dim); font-size:11px; font-weight:700; line-height:1.5; margin-top:15px; }
+    .account-strip { margin:10px 16px 0; padding:10px 12px; background:white; border:1.5px solid var(--border); border-radius:12px; display:flex; align-items:center; gap:10px; box-shadow:var(--shadow-sm); }
+    .account-strip-text { min-width:0; flex:1; }
+    .account-strip-text strong,.account-strip-text span { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .account-strip-text strong { font-size:12px; }
+    .account-strip-text span { color:var(--text-dim); font-size:10px; font-weight:700; }
+    .account-btn { border:0; background:var(--green-light); color:var(--green-dark); border-radius:9px; padding:8px 10px; font:900 11px 'Nunito',sans-serif; cursor:pointer; }
+    .sync-pill { color:var(--green-dark); font-size:10px; font-weight:900; white-space:nowrap; }
+    .sync-pill.error { color:var(--red); }
+
     @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
     .fade-in { animation: fadeIn 0.4s ease; }
 
@@ -878,6 +910,12 @@
 
 <script type="text/babel" data-presets="react">
 const { useState, useEffect, useRef, useCallback } = React;
+
+const SUPABASE_URL = "https://jiayeakkneqkcewgcoym.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable__6acxNCcwCF1uKxRsUOfgQ_mmu9COjA";
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  auth: { persistSession:true, autoRefreshToken:true, detectSessionInUrl:true }
+});
 
 // ══════════════════════════════════════════════
 // DATA CONSTANTS
@@ -1110,74 +1148,142 @@ function ConfirmModal({title, message, onConfirm, onCancel}) {
 // ══════════════════════════════════════════════
 // MAIN APP
 // ══════════════════════════════════════════════
+function AuthScreen({recovery=false,onRecoveryComplete}) {
+  const [mode,setMode]=useState(recovery?"recovery":"signin");
+  const [email,setEmail]=useState("");
+  const [password,setPassword]=useState("");
+  const [confirmPassword,setConfirmPassword]=useState("");
+  const [busy,setBusy]=useState(false);
+  const [message,setMessage]=useState(null);
+  const redirectTo=window.location.origin+window.location.pathname;
+  useEffect(()=>{ if(recovery) setMode("recovery"); },[recovery]);
+  const run=async(e)=>{
+    e?.preventDefault(); setMessage(null);
+    if(mode==="signup"&&password!==confirmPassword){setMessage({type:"error",text:"Passwords do not match."});return;}
+    if((mode==="signup"||mode==="recovery")&&password.length<8){setMessage({type:"error",text:"Use at least 8 characters for your password."});return;}
+    setBusy(true);
+    try{
+      if(mode==="signin"){
+        const {error}=await supabaseClient.auth.signInWithPassword({email:email.trim(),password}); if(error) throw error;
+      }else if(mode==="signup"){
+        const {data,error}=await supabaseClient.auth.signUp({email:email.trim(),password,options:{emailRedirectTo:redirectTo}}); if(error) throw error;
+        setMessage({type:"success",text:data.session?"Account created. You are signed in.":"Account created. Check your email and tap the verification link, then return to PawChef."});
+      }else if(mode==="forgot"){
+        const {error}=await supabaseClient.auth.resetPasswordForEmail(email.trim(),{redirectTo}); if(error) throw error;
+        setMessage({type:"success",text:"Password-reset email sent. Open its link on this device to choose a new password."});
+      }else{
+        const {error}=await supabaseClient.auth.updateUser({password}); if(error) throw error;
+        setMessage({type:"success",text:"Password updated. PawChef is ready."}); setPassword(""); setConfirmPassword(""); onRecoveryComplete?.();
+      }
+    }catch(err){setMessage({type:"error",text:err.message||"Something went wrong. Please try again."});}
+    finally{setBusy(false);}
+  };
+  const resend=async()=>{
+    setBusy(true); setMessage(null);
+    const {error}=await supabaseClient.auth.resend({type:"signup",email:email.trim(),options:{emailRedirectTo:redirectTo}});
+    setMessage(error?{type:"error",text:error.message}:{type:"success",text:"A new verification email was sent."}); setBusy(false);
+  };
+  return <div className="auth-page"><div className="auth-wrap">
+    <div className="auth-brand"><div className="auth-logo">🐾</div><h1>PawChef</h1><p>Your dogs, recipes and plans—saved to your account.</p></div>
+    <form className="auth-card" onSubmit={run}>
+      {mode!=="forgot"&&mode!=="recovery"&&<div className="auth-tabs"><button type="button" className={mode==="signin"?"active":""} onClick={()=>{setMode("signin");setMessage(null)}}>Sign In</button><button type="button" className={mode==="signup"?"active":""} onClick={()=>{setMode("signup");setMessage(null)}}>Create Account</button></div>}
+      <h2>{mode==="signup"?"Create your account":mode==="forgot"?"Reset your password":mode==="recovery"?"Choose a new password":"Welcome back"}</h2>
+      <p className="auth-lead">{mode==="signup"?"Email verification keeps your PawChef account protected.":mode==="forgot"?"We’ll email you a secure reset link.":mode==="recovery"?"Enter a new password for your PawChef account.":"Sign in to load your PawChef information on this device."}</p>
+      {mode!=="recovery"&&<div className="auth-field"><label>Email address</label><input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" /></div>}
+      {mode!=="forgot"&&<div className="auth-field"><label>{mode==="recovery"?"New password":"Password"}</label><input type="password" autoComplete={mode==="signin"?"current-password":"new-password"} required minLength="8" value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters" /></div>}
+      {(mode==="signup"||mode==="recovery")&&<div className="auth-field"><label>Confirm password</label><input type="password" autoComplete="new-password" required minLength="8" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} placeholder="Enter it again" /></div>}
+      {message&&<div className={`auth-message ${message.type}`}>{message.text}</div>}
+      <button className="btn btn-green btn-full" type="submit" disabled={busy}>{busy?"Please wait…":mode==="signup"?"Create Account":mode==="forgot"?"Send Reset Email":mode==="recovery"?"Save New Password":"Sign In"}</button>
+      {mode==="signin"&&<button type="button" className="auth-link" onClick={()=>{setMode("forgot");setMessage(null)}}>Forgot password?</button>}
+      {mode==="forgot"&&<button type="button" className="auth-link" onClick={()=>{setMode("signin");setMessage(null)}}>← Back to sign in</button>}
+      {mode==="signup"&&email&&<button type="button" className="auth-link" disabled={busy} onClick={resend}>Resend verification email</button>}
+    </form>
+    <div className="auth-footnote">PawChef uses only a public browser key. Secret and service-role keys never belong in this app.</div>
+  </div></div>;
+}
+
 function App() {
   const [tab, setTab] = useState("generate");
   const [apiKey, setApiKey] = useState(() => localStorage.getItem("pawchef_apikey") || "PAWCHEF_DEMO");
   const [apiKeyInput, setApiKeyInput] = useState("");
   const [appData, setAppData] = useState(() => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}"); } catch { return {}; } });
   const [toast, setToast] = useState(null);
+  const [session,setSession]=useState(null);
+  const [authReady,setAuthReady]=useState(false);
+  const [recovery,setRecovery]=useState(false);
+  const [syncState,setSyncState]=useState("Loading cloud data…");
+  const [accountOpen,setAccountOpen]=useState(false);
+  const sessionRef=useRef(null), syncTimer=useRef(null), loadingCloud=useRef(false);
 
   const dogs = appData.dogs || [];
   const savedRecipes = appData.savedRecipes || [];
-
-  const saveData = (data) => { setAppData(data); localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); };
   const showToast = (msg) => { setToast(msg); setTimeout(()=>setToast(null),2500); };
+  const pushCloud=useCallback(async(data,user=sessionRef.current?.user)=>{
+    if(!user||loadingCloud.current) return;
+    setSyncState("Saving…");
+    const {error}=await supabaseClient.from("pawchef_user_data").upsert({user_id:user.id,data,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+    setSyncState(error?"Local only — run database setup":"Saved to cloud");
+  },[]);
+  const queueCloud=useCallback((data)=>{clearTimeout(syncTimer.current);syncTimer.current=setTimeout(()=>pushCloud(data),700);},[pushCloud]);
+  const saveData = (data) => { setAppData(data); localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); queueCloud(data); };
 
-  const saveApiKey = () => {
-    const k = apiKeyInput.trim();
-    if (!k) return;
-    localStorage.setItem("pawchef_apikey", k);
-    setApiKey(k);
-    setApiKeyInput("");
-    showToast("🔑 API key saved!");
+  useEffect(()=>{
+    let active=true;
+    supabaseClient.auth.getSession().then(({data})=>{if(active){sessionRef.current=data.session;setSession(data.session);setAuthReady(true);}});
+    const {data:listener}=supabaseClient.auth.onAuthStateChange((event,next)=>{
+      sessionRef.current=next; setSession(next); setAuthReady(true);
+      if(event==="PASSWORD_RECOVERY") setRecovery(true);
+    });
+    return()=>{active=false;listener.subscription.unsubscribe();clearTimeout(syncTimer.current);};
+  },[]);
+  useEffect(()=>{
+    if(!session?.user) return;
+    let cancelled=false;
+    (async()=>{
+      loadingCloud.current=true; setSyncState("Loading cloud data…");
+      const {data,error}=await supabaseClient.from("pawchef_user_data").select("data").eq("user_id",session.user.id).maybeSingle();
+      if(cancelled) return;
+      if(error){setSyncState("Local only — run database setup");}
+      else if(data?.data){localStorage.setItem(STORAGE_KEY,JSON.stringify(data.data));setAppData(data.data);setSyncState("Loaded from cloud");}
+      else {const local=(()=>{try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}")}catch{return{}}})();setAppData(local);loadingCloud.current=false;await pushCloud(local,session.user);}
+      loadingCloud.current=false;
+    })();
+    return()=>{cancelled=true;loadingCloud.current=false;};
+  },[session?.user?.id,pushCloud]);
+  useEffect(()=>{
+    const onStorage=()=>{if(loadingCloud.current||!sessionRef.current)return;try{const data=JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}");setAppData(data);queueCloud(data);}catch{}};
+    window.addEventListener("pawchef-storage",onStorage); return()=>window.removeEventListener("pawchef-storage",onStorage);
+  },[queueCloud]);
+  useEffect(()=>{
+    if(window.__pawchefStorageWrapped)return; window.__pawchefStorageWrapped=true;
+    const original=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(key,value){original.call(this,key,value);if(this===localStorage&&key===STORAGE_KEY)window.dispatchEvent(new Event("pawchef-storage"));};
+  },[]);
+
+  const signOut=async()=>{
+    await pushCloud((()=>{try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}")}catch{return{}}})());
+    const {error}=await supabaseClient.auth.signOut();
+    if(error){showToast("⚠ "+error.message);return;}
+    localStorage.removeItem(STORAGE_KEY); localStorage.removeItem("pawchef_cost_prices"); setAppData({}); setAccountOpen(false); setSyncState("Signed out");
   };
+  const saveApiKey = () => {const k=apiKeyInput.trim();if(!k)return;localStorage.setItem("pawchef_apikey",k);setApiKey(k);setApiKeyInput("");showToast("🔑 API key saved!");};
 
+  if(!authReady) return <div className="auth-page"><div className="auth-wrap"><div className="auth-brand"><div className="auth-logo">🐾</div><h1>PawChef</h1><p>Opening your account…</p></div></div></div>;
+  if(!session||recovery) return <AuthScreen recovery={recovery} onRecoveryComplete={()=>setRecovery(false)} />;
   return (
     <div className="app-shell">
       <div className="tab-content">
-        {apiKey !== "PAWCHEF_DEMO" && !apiKey && (
-          <div style={{padding:"16px"}}>
-            <div className="api-banner">
-              <h3>🔑 Enter Your Anthropic API Key</h3>
-              <p>PawChef needs your API key to generate recipes with AI. Your key is saved only on this device and never shared.</p>
-              <div className="api-input-row">
-                <input type="password" placeholder="sk-ant-api03-..." value={apiKeyInput} onChange={e=>setApiKeyInput(e.target.value)} onKeyDown={e=>e.key==="Enter"&&saveApiKey()} />
-                <button className="api-save-btn" onClick={saveApiKey}>Save</button>
-              </div>
-            </div>
-            <p style={{fontSize:13,color:"var(--text-muted)",fontWeight:600,lineHeight:1.7}}>
-              Get your free key at <strong>console.anthropic.com</strong> → API Keys → Create Key
-            </p>
-          </div>
-        )}
+        <div className="account-strip"><div>☁️</div><div className="account-strip-text"><strong>{session.user.email}</strong><span>Private account storage</span></div><span className={`sync-pill${syncState.startsWith("Local")?" error":""}`}>{syncState}</span><button className="account-btn" onClick={()=>setAccountOpen(true)}>Account</button></div>
+        {apiKey !== "PAWCHEF_DEMO" && !apiKey && (<div style={{padding:"16px"}}><div className="api-banner"><h3>🔑 Enter Your Anthropic API Key</h3><p>PawChef needs your API key to generate recipes with AI. Your key is saved only on this device and never shared.</p><div className="api-input-row"><input type="password" placeholder="sk-ant-api03-..." value={apiKeyInput} onChange={e=>setApiKeyInput(e.target.value)} onKeyDown={e=>e.key==="Enter"&&saveApiKey()} /><button className="api-save-btn" onClick={saveApiKey}>Save</button></div></div></div>)}
         {apiKey === "PAWCHEF_DEMO" && <div style={{padding:"10px 16px 0"}}><div className="disclaimer"><span>🧪</span><div className="disclaimer-text"><strong>Demo Mode</strong> — sample AI responses are built in. No API key or charges. Demo recipes are for testing only and must not be fed to a dog.</div></div></div>}
         {tab==="generate" && <GenerateTab apiKey={apiKey} dogs={dogs} savedRecipes={savedRecipes} saveData={saveData} appData={appData} showToast={showToast} />}
         {tab==="dogs" && <DogsTab dogs={dogs} appData={appData} saveData={saveData} showToast={showToast} setTab={setTab} />}
         {tab==="saved" && <SavedTab savedRecipes={savedRecipes} appData={appData} saveData={saveData} showToast={showToast} />}
-        {tab==="human" && <HumanTab apiKey={apiKey} showToast={showToast} />}
-        {tab==="sourcing" && <SourcingTab apiKey={apiKey} showToast={showToast} />}
-        {tab==="plan" && <PlannerTab apiKey={apiKey} dogs={dogs} appData={appData} saveData={saveData} showToast={showToast} />}
-        {tab==="tutorial" && <TutorialTab setTab={setTab} />}
-        {tab==="treats" && <TreatsTab apiKey={apiKey} showToast={showToast} setTab={setTab} />}
+        {tab==="human" && <HumanTab apiKey={apiKey} showToast={showToast} />}{tab==="sourcing" && <SourcingTab apiKey={apiKey} showToast={showToast} />}
+        {tab==="plan" && <PlannerTab apiKey={apiKey} dogs={dogs} appData={appData} saveData={saveData} showToast={showToast} />}{tab==="tutorial" && <TutorialTab setTab={setTab} />}{tab==="treats" && <TreatsTab apiKey={apiKey} showToast={showToast} setTab={setTab} />}
       </div>
-
-      <nav className="tab-bar">
-        {[
-          {id:"generate",icon:"🍲",label:"Build"},
-          {id:"dogs",icon:"🐕",label:"My Dogs"},
-          {id:"saved",icon:"📋",label:"Saved"},
-          {id:"human",icon:"👨‍🍳",label:"Human"},
-          {id:"plan",icon:"🗓️",label:"Plan"},
-          {id:"treats",icon:"🦴",label:"Treats"},
-          {id:"tutorial",icon:"🎬",label:"Guide"},
-        ].map(t=>(
-          <button key={t.id} className={`tab-btn${tab===t.id?" active":""}`} onClick={()=>setTab(t.id)}>
-            <span className="tab-icon">{t.icon}</span>
-            <span className="tab-label">{t.label}{t.id==="dogs"&&dogs.length>0?` (${dogs.length})`:""}{t.id==="saved"&&savedRecipes.length>0?` (${savedRecipes.length})`:""}</span>
-          </button>
-        ))}
-      </nav>
-
+      <nav className="tab-bar">{[{id:"generate",icon:"🍲",label:"Build"},{id:"dogs",icon:"🐕",label:"My Dogs"},{id:"saved",icon:"📋",label:"Saved"},{id:"human",icon:"👨‍🍳",label:"Human"},{id:"plan",icon:"🗓️",label:"Plan"},{id:"treats",icon:"🦴",label:"Treats"},{id:"tutorial",icon:"🎬",label:"Guide"}].map(t=><button key={t.id} className={`tab-btn${tab===t.id?" active":""}`} onClick={()=>setTab(t.id)}><span className="tab-icon">{t.icon}</span><span className="tab-label">{t.label}{t.id==="dogs"&&dogs.length?` (${dogs.length})`:""}{t.id==="saved"&&savedRecipes.length?` (${savedRecipes.length})`:""}</span></button>)}</nav>
+      {accountOpen&&<div className="confirm-overlay" onClick={()=>setAccountOpen(false)}><div className="confirm-box" onClick={e=>e.stopPropagation()}><div className="confirm-title">🐾 PawChef Account</div><div className="confirm-msg"><strong>{session.user.email}</strong><br/><br/>Your session stays signed in on this device. PawChef saves locally first and syncs your account data when the cloud table is available.<br/><br/><strong>Status:</strong> {syncState}</div><div className="confirm-btns"><button className="btn btn-ghost" onClick={()=>setAccountOpen(false)}>Close</button><button className="btn btn-red" onClick={signOut}>Sign Out</button></div></div></div>}
       {toast && <div className="toast">{toast}</div>}
     </div>
   );

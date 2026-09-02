@@ -1,30 +1,35 @@
-# 🐾 PawChef — GitHub-Ready Enhanced Build
+# PawChef — Supabase Account Build
 
-This folder is ready to upload to a GitHub repository and publish with GitHub Pages.
+This GitHub Pages-ready package preserves the single-file React 18/Babel demo and adds real Supabase email/password accounts.
 
-## Files
-- `index.html` — complete PawChef React 18/Babel app
-- `manifest.json` — PWA manifest
-- `sw.js` — service worker for app-shell offline fallback
-- `icon-192.png` — PWA icon
-- `icon-512.png` — PWA / maskable icon
-- `apple-touch-icon.png` — iPhone/iPad home-screen icon
-- `favicon.png` — browser tab icon
+## Included account features
 
-## Publish with GitHub Pages
-1. Create a new GitHub repository (for example `pawchef`).
-2. Upload every file in this folder to the repository root.
-3. In GitHub open **Settings → Pages**.
-4. Under **Build and deployment**, choose **Deploy from a branch**.
-5. Choose branch **main** and folder **/(root)**, then save.
-6. Wait for GitHub to show the published site URL, then open that URL in Safari on your iPhone.
-7. In Safari tap **Share → Add to Home Screen** to install PawChef as a PWA.
+- Create account with required email and password
+- Email-verification message and resend control
+- Sign in and persistent browser sessions
+- Forgot-password email and in-app password update
+- Sign out with local account data cleared from the device
+- Per-user cloud persistence for the existing PawChef JSON data model
+- Automatic import of existing local demo data when a user first signs in and has no cloud record
+- Local-first behavior if the database table has not been created yet
 
-## Anthropic API key
-On first use, enter your Anthropic API key in PawChef. This prototype stores the key in browser `localStorage` and calls Anthropic directly from the browser. That is acceptable for private testing, but a public/commercial release should move the API call behind a secure server-side proxy.
+## Required Supabase setup
 
-## Updating the app
-Replace the changed files in the GitHub repository. The included service worker uses a network-first strategy for same-origin files so updates should appear promptly. If iPhone Safari still shows an old installed version, fully close and reopen the app; if necessary remove and re-add the Home Screen app.
+1. Open Supabase Dashboard → SQL Editor and run `supabase-setup.sql` once.
+2. Under Authentication → Sign In / Providers → Email, enable the Email provider, allow new sign-ups, and enable Confirm Email.
+3. Under Authentication → URL Configuration, set Site URL to the exact live GitHub Pages address and add that same address under Redirect URLs. Include the trailing slash if the live URL uses one.
+4. For production email delivery, configure custom SMTP. Supabase's default email sender is best treated as a testing service.
 
-## Nutrition note
-The enhanced PawChef nutrition screen is a screening layer over structured nutrient values returned with the generated formulation. It is not laboratory verification or veterinary approval. A production version should calculate nutrients from a trusted ingredient-composition database and validate them against the appropriate canine nutrient profile.
+No secret key, service-role key, or database password is used or required by this build.
+
+## Publish
+
+Upload all files in this folder to the repository root. GitHub Pages should deploy from the `main` branch and `/(root)`. The service worker uses network-first loading for same-origin files and has a new cache name so existing installations update.
+
+## Data model
+
+`public.pawchef_user_data` stores one JSON document per authenticated user. Row Level Security restricts select/insert/update operations to the matching `auth.uid()`. This compatibility model preserves the current app. It can later be normalized into dedicated dogs, pantry, recipes, meal-plans and settings tables without changing authentication.
+
+## Demo and safety notes
+
+Demo Mode remains active and makes no paid AI calls. Its sample recipes are not for feeding. The nutrition screen remains a planning/screening interface, not veterinary approval or laboratory analysis.
